@@ -1,12 +1,12 @@
 """Support for Tibber Pricing sensors."""
 
+import asyncio
 import logging
 from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import aiohttp
-import async_timeout
 from homeassistant.components.sensor import SensorEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_NAME
@@ -82,7 +82,7 @@ class TibberData:
         prices_data: list[dict[str, Any]] = []
         try:
             url: str = TIBBER_API_URL.format(self._postalcode)
-            async with async_timeout.timeout(5):
+            async with asyncio.timeout(5):
                 response: aiohttp.ClientResponse = await self._session.get(url)
             _LOGGER.debug(
                 "Response status from the Tibber API: %s", response.status)
