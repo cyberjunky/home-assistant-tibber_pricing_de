@@ -1,13 +1,13 @@
 """Config flow for Tibber Pricing DE integration."""
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
+import httpx
+import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_NAME
 from homeassistant.helpers import config_validation as cv
-import httpx
-import voluptuous as vol
 
 from .const import CONF_POSTALCODE, DOMAIN, TIBBER_API_URL
 
@@ -20,7 +20,7 @@ class TibberPricingConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 2
 
     async def async_step_user(
-        self, user_input: Optional[dict[str, Any]] = None
+        self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is None:
             return self.async_show_form(step_id="user", data_schema=self._get_data_schema())
@@ -36,7 +36,7 @@ class TibberPricingConfigFlow(ConfigFlow, domain=DOMAIN):
         except httpx.RequestError:
             _LOGGER.error("Cannot connect to the Tibber API")
             return self.async_show_form(step_id="user", errors={"base": "cannot_connect"})
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001
             _LOGGER.error(
                 "Unknown error occurred while downloading data from the Tibber API: %s", err
             )
