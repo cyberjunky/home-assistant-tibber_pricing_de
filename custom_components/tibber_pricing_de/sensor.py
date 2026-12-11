@@ -1,9 +1,8 @@
 """Support for Tibber Pricing sensors."""
 
-import asyncio
-from datetime import datetime, timedelta
 import logging
-from typing import Any, Optional
+from datetime import datetime, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import aiohttp
@@ -68,10 +67,10 @@ class TibberData:
 
         self._session: aiohttp.ClientSession = session
         self._postalcode: str = postalcode
-        self._data: Optional[dict[str, Any]] = None
+        self._data: dict[str, Any] | None = None
 
     @property
-    def latest_data(self) -> Optional[dict[str, Any]]:
+    def latest_data(self) -> dict[str, Any] | None:
         """Return the latest data object."""
         return self._data
 
@@ -91,12 +90,12 @@ class TibberData:
             _LOGGER.error("Cannot connect to the Tibber API")
             self._data = None
             return
-        except asyncio.TimeoutError:
+        except TimeoutError:
             _LOGGER.error(
                 "Timeout occurred while trying to connect to the Tibber API")
             self._data = None
             return
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001
             _LOGGER.error(
                 "Unknown error occurred while downloading data from the Tibber API: %s",
                 err,
@@ -107,7 +106,7 @@ class TibberData:
         try:
             json_data: dict[str, Any] = await response.json()
             _LOGGER.debug("Data received from Tibber API: %s", json_data)
-        except Exception as err:
+        except (aiohttp.ClientError, ValueError) as err:
             _LOGGER.error("Cannot parse data from Tibber API: %s", err)
             self._data = None
             return
@@ -156,7 +155,7 @@ class TibberPricingSensor(Entity):
         self._time_zone = time_zone
         self._default_name: str = default_name if default_name else ""
 
-        self._state: Optional[Any] = None
+        self._state: Any | None = None
         self._type: str = self.entity_description.key
         self._name: str = str(self.entity_description.name)
         self._attr_icon: str = self.entity_description.icon or "mdi:currency-eur"
@@ -166,15 +165,15 @@ class TibberPricingSensor(Entity):
         self._local_timezone = ZoneInfo(self._time_zone)
 
         self._discovery = False
-        self._pricing_data: Optional[dict[str, Any]] = None
+        self._pricing_data: dict[str, Any] | None = None
 
     @property
-    def state(self) -> Optional[Any]:
+    def state(self) -> Any | None:
         """Return the state of the sensor."""
         return self._state
 
     @property
-    def extra_state_attributes(self) -> Optional[dict[str, Any]]:
+    def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return the state attributes of this device."""
 
         # Get the current time with the local timezone
@@ -182,7 +181,7 @@ class TibberPricingSensor(Entity):
         timestamp: str = now.strftime("%Y-%m-%d %H:00:00+02:00")
 
         # Find the matching entry
-        matching_entry: Optional[dict[str, Any]] = None
+        matching_entry: dict[str, Any] | None = None
         if self._pricing_data and self._pricing_data["prices"]:
             for pricing in self._pricing_data["prices"]:
                 if pricing["timestamp"] == timestamp:
@@ -208,8 +207,8 @@ class TibberPricingSensor(Entity):
         self._pricing_data = self._data.latest_data
 
         # Initialize variables
-        highest_price: Optional[float] = None
-        lowest_price: Optional[float] = None
+        highest_price: float | None = None
+        lowest_price: float | None = None
         highest_price_timestamp: str = ""
         lowest_price_timestamp: str = ""
         now = datetime.now(self._local_timezone) + timedelta(hours=1)
@@ -220,7 +219,7 @@ class TibberPricingSensor(Entity):
             timestamp: str = now.strftime("%Y-%m-%d %H:00:00")
 
             # Find the matching entry
-            matching_entry: Optional[dict[str, Any]] = None
+            matching_entry: dict[str, Any] | None = None
             if self._pricing_data:
                 for pricing in self._pricing_data["prices"]:
                     if pricing["timestamp"] == timestamp:
@@ -248,62 +247,58 @@ class TibberPricingSensor(Entity):
             self._state = matching_entry["price"] if matching_entry else None
 
         # Highest price today including taxes
-        if self._type == "highest_price_today":
-            if self._pricing_data:
-                for price_data in self._pricing_data["prices"]:
-                    price = price_data["price"]
+        if self._type == "highest_price_today" and self._pricing_data:
+            for price_data in self._pricing_data["prices"]:
+                price = price_data["price"]
 
-                    if highest_price is None or price > highest_price:
-                        highest_price = price
+                if highest_price is None or price > highest_price:
+                    highest_price = price
 
-                    if lowest_price is None or price < lowest_price:
-                        lowest_price = price
+                if lowest_price is None or price < lowest_price:
+                    lowest_price = price
 
-                self._state = highest_price
+            self._state = highest_price
 
-        if self._type == "lowest_price_today":
-            if self._pricing_data:
-                for price_data in self._pricing_data["prices"]:
-                    price = price_data["price"]
+        if self._type == "lowest_price_today" and self._pricing_data:
+            for price_data in self._pricing_data["prices"]:
+                price = price_data["price"]
 
-                    if highest_price is None or price > highest_price:
-                        highest_price = price
+                if highest_price is None or price > highest_price:
+                    highest_price = price
 
-                    if lowest_price is None or price < lowest_price:
-                        lowest_price = price
+                if lowest_price is None or price < lowest_price:
+                    lowest_price = price
 
-                self._state = lowest_price
+            self._state = lowest_price
 
-        if self._type == "highest_price_today_hour":
-            if self._pricing_data:
-                for price_data in self._pricing_data["prices"]:
-                    price = price_data["price"]
-                    timestamp = price_data["timestamp"]
+        if self._type == "highest_price_today_hour" and self._pricing_data:
+            for price_data in self._pricing_data["prices"]:
+                price = price_data["price"]
+                timestamp = price_data["timestamp"]
 
-                    if highest_price is None or price > highest_price:
-                        highest_price = price
-                        highest_price_timestamp = timestamp
+                if highest_price is None or price > highest_price:
+                    highest_price = price
+                    highest_price_timestamp = timestamp
 
-                    if lowest_price is None or price < lowest_price:
-                        lowest_price = price
-                        lowest_price_timestamp = timestamp
+                if lowest_price is None or price < lowest_price:
+                    lowest_price = price
+                    lowest_price_timestamp = timestamp
 
-                self._state = highest_price_timestamp
+            self._state = highest_price_timestamp
 
-        if self._type == "lowest_price_today_hour":
-            if self._pricing_data:
-                for price_data in self._pricing_data["prices"]:
-                    price = price_data["price"]
-                    timestamp = price_data["timestamp"]
+        if self._type == "lowest_price_today_hour" and self._pricing_data:
+            for price_data in self._pricing_data["prices"]:
+                price = price_data["price"]
+                timestamp = price_data["timestamp"]
 
-                    if highest_price is None or price > highest_price:
-                        highest_price = price
-                        highest_price_timestamp = timestamp
+                if highest_price is None or price > highest_price:
+                    highest_price = price
+                    highest_price_timestamp = timestamp
 
-                    if lowest_price is None or price < lowest_price:
-                        lowest_price = price
-                        lowest_price_timestamp = timestamp
+                if lowest_price is None or price < lowest_price:
+                    lowest_price = price
+                    lowest_price_timestamp = timestamp
 
-                self._state = lowest_price_timestamp
+            self._state = lowest_price_timestamp
 
         _LOGGER.debug("Device: %s State: %s", self._attr_name, self._state)

@@ -2,6 +2,8 @@
 
 from typing import Final
 
+import homeassistant.helpers.config_validation as cv
+import voluptuous as vol
 from homeassistant.components.sensor import (
     PLATFORM_SCHEMA,
     SensorDeviceClass,
@@ -9,8 +11,6 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import CONF_NAME, Platform
-import homeassistant.helpers.config_validation as cv
-import voluptuous as vol
 
 DOMAIN = "tibber_pricing_de"
 CONF_POSTALCODE = "postalcode"
