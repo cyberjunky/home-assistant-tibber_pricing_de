@@ -142,6 +142,9 @@ class TibberData:
 class TibberPricingSensor(Entity):
     """Representation of a Tibber Sensor."""
 
+    # All prices of the day with their components: too large for the recorder
+    _unrecorded_attributes = frozenset({"prices"})
+
     def __init__(
         self,
         description: SensorEntityDescription,
