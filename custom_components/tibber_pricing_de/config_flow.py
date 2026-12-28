@@ -8,6 +8,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_NAME
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.httpx_client import get_async_client
 
 from .const import CONF_POSTALCODE, DOMAIN, TIBBER_API_URL
 
@@ -27,8 +28,7 @@ class TibberPricingConfigFlow(ConfigFlow, domain=DOMAIN):
 
         try:
             url: str = TIBBER_API_URL.format(user_input[CONF_POSTALCODE])
-            async with httpx.AsyncClient() as client:
-                response = await client.get(url, timeout=5)
+            response = await get_async_client(self.hass).get(url, timeout=5)
             _LOGGER.debug("Response status from the Tibber API: %s", response.status_code)
         except httpx.TimeoutException:
             _LOGGER.error("Timeout occurred while trying to connect to the Tibber API")
