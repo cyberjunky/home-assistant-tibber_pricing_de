@@ -1,8 +1,10 @@
 {
   "domain": "tibber_pricing_de",
   "name": "Tibber Pricing DE",
+  "categories": ["energy.energy_prices"],
   "codeowners": ["@cyberjunky"],
   "config_flow": true,
+  "connectivity": ["cloud"],
   "dependencies": [],
   "documentation": "https://github.com/cyberjunky/home-assistant-tibber_pricing_de",
   "integration_type": "service",
